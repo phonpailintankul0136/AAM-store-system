@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบการเบิกของธุรการ</title>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Sarabun','Noto Sans Thai',sans-serif;background:#0d1117;color:#e8edf5;min-height:100vh;font-size:15px}
+
+input,select{
+  width:100%;background:#1c2333;border:1.5px solid #3a4a6b;
+  border-radius:10px;padding:12px 16px;color:#e8edf5;
+  font-size:15px;font-family:inherit;outline:none;box-sizing:border-box;font-weight:500;
+}
+input::placeholder{color:#5a7a9a}
+input:focus,select:focus{border-color:#4a9eff;box-shadow:0 0 0 3px rgba(74,158,255,.2)}
+select option{background:#1c2333;color:#e8edf5}
+button{cursor:pointer;font-family:inherit}
+
+.card{background:#161b27;border-radius:16px;padding:24px;margin-bottom:20px;border:1.5px solid #2a3a5a;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+
+.label{display:block;font-size:12px;color:#7aafd4;margin-bottom:6px;letter-spacing:.6px;text-transform:uppercase;font-weight:700}
+
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:#1a2540;padding:12px 16px;text-align:left;color:#a8c8f0;font-size:12px;text-transform:uppercase;font-weight:700;letter-spacing:.5px;border-bottom:2px solid #2a3a5a}
+td{padding:11px 16px;border-bottom:1px solid #1e2a40;color:#d8e4f0;font-size:14px;font-weight:500}
+tr:nth-child(even) td{background:rgba(255,255,255,.03)}
+tr:hover td{background:rgba(74,158,255,.08)}
+
+.tab-btn{padding:14px 20px;cursor:pointer;font-size:14px;font-weight:700;background:none;border:none;border-bottom:3px solid transparent;font-family:inherit;white-space:nowrap;color:#7aafd4;transition:all .2s}
+.tab-btn.active{color:#4a9eff;border-bottom:3px solid #4a9eff;background:rgba(74,158,255,.08)}
+.tab-btn:hover:not(.active){color:#a8c8f0;background:rgba(255,255,255,.04)}
+
+.btn{color:#fff;border:none;border-radius:10px;padding:12px 24px;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit;transition:all .15s;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.btn:hover{opacity:.88;transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+
+.badge-ok{display:inline-block;padding:4px 14px;border-radius:20px;font-size:13px;font-weight:700;background:#0a6640;color:#5dffa0}
+.badge-low{display:inline-block;padding:4px 14px;border-radius:20px;font-size:13px;font-weight:700;background:#1a5c30;color:#7fffb0}
+.badge-zero{display:inline-block;padding:4px 14px;border-radius:20px;font-size:13px;font-weight:700;background:#6b1a1a;color:#ff8080}
+
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+
+/* LOGIN */
+#loginScreen{position:fixed;inset:0;background:linear-gradient(135deg,#060d1a,#0d2040);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
+.login-box{background:#161b27;border:1.5px solid #2a3a5a;border-radius:24px;padding:40px 36px;width:100%;max-width:420px;text-align:center;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+
+/* MOBILE */
+@media(max-width:600px){
+  .card{padding:16px;border-radius:12px}
+  .grid2{grid-template-columns:1fr}
+  .grid3{grid-template-columns:repeat(2,1fr)}
+  .btn{padding:12px 16px;font-size:14px;width:100%}
+  .tab-btn{padding:10px 12px;font-size:13px}
+  input,select{padding:11px 13px;font-size:14px}
+  table{font-size:13px}
+  th,td{padding:9px 10px}
+  .login-box{padding:28px 20px}
+}
+@media(max-width:400px){
+  .grid3{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div style="width:64px;height:64px;background:linear-gradient(135deg,#2563eb,#06b6d4);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 20px">🏭</div>
+    <div style="font-size:22px;font-weight:800;color:#e8edf5;margin-bottom:4px">ระบบการเบิกของธุรการ</div>
+    <div style="font-size:11px;color:#7aafd4;letter-spacing:2px;margin-bottom:32px">GENERAL AFFAIRS REQUISITION SYSTEM</div>
+    <div style="margin-bottom:16px;text-align:left">
+      <label class="label">เข้าสู่ระบบในฐานะ</label>
+      <select id="loginRole" onchange="onRoleChange()">
+        <option value="">-- เลือก --</option>
+        <option value="admin">🔧 Admin (หลังบ้าน)</option>
+        <option value="dept">🏢 แผนก</option>
+      </select>
+    </div>
+    <div id="loginAdminBox" style="display:none;margin-bottom:16px;text-align:left">
+      <label class="label">รหัสผ่าน Admin</label>
+      <input type="password" id="adminPass" placeholder="รหัสผ่าน" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div id="loginDeptBox" style="display:none;margin-bottom:16px;text-align:left">
+      <label class="label">เลือกแผนก</label>
+      <select id="deptSelect"></select>
+    </div>
+    <button class="btn" style="background:#2563eb;width:100%;font-size:16px;padding:14px" onclick="doLogin()">เข้าสู่ระบบ</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp" style="display:none">
+
+<!-- HEADER -->
+<div style="background:linear-gradient(135deg,#111827,#1a2540);border-bottom:2px solid #2a3a5a;padding:16px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+  <div style="width:44px;height:44px;background:linear-gradient(135deg,#2563eb,#06b6d4);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:22px">🏭</div>
+  <div>
+    <div style="font-size:20px;font-weight:800;color:#ffffff">ระบบการเบิกของธุรการ</div>
+    <div style="font-size:11px;color:#94a3b8;letter-spacing:2px">GENERAL AFFAIRS REQUISITION SYSTEM</div>
+  </div>
+  <div style="margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <div id="gasStatus" style="display:flex;align-items:center;gap:7px;font-size:12px;background:#0a2a1a;border:1px solid #2a7a50;border-radius:20px;padding:5px 14px;color:#5dffa0">
+      <span id="gasDot" style="width:8px;height:8px;border-radius:50%;background:#34d399;display:inline-block"></span>
+      <span id="gasText">🔗 Google Sheet พร้อม</span>
+    </div>
+    <div id="userBadge" style="background:#1a2540;border-radius:20px;padding:5px 14px;font-size:12px;color:#a8c8f0;font-weight:700"></div>
+    <button onclick="doLogout()" style="background:#1e293b;border:none;color:#94a3b8;border-radius:20px;padding:5px 14px;font-size:12px;cursor:pointer">ออกจากระบบ</button>
+    <div style="text-align:right">
+      <div style="font-size:11px;color:#94a3b8">รายการสินค้า</div>
+      <div id="totalItems" style="font-size:24px;font-weight:800;color:#a8c8f0">0</div>
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div id="tabBar" style="display:flex;background:#161b27;border-bottom:2px solid #2a3a5a;padding:0 20px;overflow-x:auto"></div>
+
+<div style="padding:20px 16px;max-width:1100px;margin:0 auto">
+
+  <!-- TAB 0: STOCK -->
+  <div id="tab0" style="display:none">
+    <div style="font-size:17px;font-weight:800;color:#a8c8f0;margin-bottom:16px">📊 ยอดสินค้าคงเหลือ</div>
+    <div class="card"><input type="text" id="searchInput" placeholder="🔍  ค้นหารหัสหรือชื่อสินค้า..." oninput="renderStock()"></div>
+    <div class="card">
+      <div style="display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap">
+        <div style="flex:1;min-width:90px;background:#1a2030;border-radius:12px;padding:16px;text-align:center;border:1.5px solid #2a3a5a">
+          <div id="statTotal" style="font-size:26px;font-weight:800;color:#60a5fa">0</div>
+          <div style="font-size:11px;color:#7aafd4;margin-top:3px">ทั้งหมด</div>
+        </div>
+        <div style="flex:1;min-width:90px;background:#1a2030;border-radius:12px;padding:16px;text-align:center;border:1.5px solid #2a3a5a">
+          <div id="statHas" style="font-size:26px;font-weight:800;color:#34d399">0</div>
+          <div style="font-size:11px;color:#7aafd4;margin-top:3px">มีของ</div>
+        </div>
+        <div style="flex:1;min-width:90px;background:#1a2030;border-radius:12px;padding:16px;text-align:center;border:1.5px solid #2a3a5a">
+          <div id="statZero" style="font-size:26px;font-weight:800;color:#f87171">0</div>
+          <div style="font-size:11px;color:#7aafd4;margin-top:3px">หมด/ต่ำกว่า 0</div>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table><thead><tr><th>#</th><th>รหัสสินค้า</th><th>รายการสินค้า</th><th>หน่วย</th><th>คงเหลือ</th></tr></thead>
+        <tbody id="stockBody"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 1: RECEIVE (Admin only) -->
+  <div id="tab1" style="display:none">
+    <div style="font-size:16px;font-weight:700;color:#34d399;margin-bottom:14px">📥 บันทึกรับสินค้าเข้า</div>
+    <div class="card">
+      <div class="grid3">
+        <div><label class="label">รหัสสินค้า *</label><select id="rcvCode" onchange="updateRcvInfo()"><option value="">-- เลือกสินค้า --</option></select></div>
+        <div><label class="label">จำนวนที่รับ *</label><input type="number" id="rcvQty" min="1" placeholder="0"></div>
+        <div><label class="label">เลขที่เอกสาร</label><input type="text" id="rcvDoc" placeholder="PO-XXXXX"></div>
+      </div>
+      <div id="rcvInfo" style="display:none;background:#0d1e35;border-radius:10px;padding:12px 16px;margin-bottom:14px;border:1.5px solid #3a6a9a;font-size:13px"></div>
+      <div style="margin-bottom:16px"><label class="label">หมายเหตุ</label><input type="text" id="rcvNote" placeholder="หมายเหตุ (ถ้ามี)"></div>
+      <button class="btn" style="background:#059669" onclick="handleReceive()">✅ บันทึกรับเข้า → Google Sheet</button>
+    </div>
+  </div>
+
+  <!-- TAB 2: ISSUE -->
+  <div id="tab2" style="display:none">
+    <div style="font-size:16px;font-weight:700;color:#f59e0b;margin-bottom:14px">📤 บันทึกเบิกจ่าย</div>
+    <div class="grid2">
+      <div class="card">
+        <div style="font-size:14px;font-weight:700;color:#f59e0b;margin-bottom:14px">➕ เพิ่มรายการ</div>
+        <div style="margin-bottom:12px"><label class="label">เลขที่ใบเบิก</label><input type="text" id="issDoc"></div>
+        <div id="issDeptWrap" style="margin-bottom:12px"><label class="label">แผนกที่เบิก *</label><select id="issDept"><option value="">-- เลือกแผนก --</option></select></div>
+        <div style="margin-bottom:12px"><label class="label">รหัสสินค้า</label><select id="issCode" onchange="updateIssInfo()"><option value="">-- เลือกสินค้า --</option></select></div>
+        <div id="issInfo" style="display:none;background:#0d1e35;border-radius:10px;padding:10px 14px;margin-bottom:10px;border:1.5px solid #3a6a9a;font-size:13px"></div>
+        <div style="margin-bottom:12px"><label class="label">จำนวนที่เบิก</label><input type="number" id="issQty" min="1" placeholder="0"></div>
+        <div style="margin-bottom:14px"><label class="label">หมายเหตุ</label><input type="text" id="issNote" placeholder="หมายเหตุ (ถ้ามี)"></div>
+        <button class="btn" style="background:#d97706" onclick="addToCart()">+ เพิ่มในตะกร้า</button>
+      </div>
+      <div class="card">
+        <div style="font-size:15px;font-weight:800;color:#a8c8f0;margin-bottom:14px">🛒 ตะกร้า (<span id="cartCount">0</span> รายการ)</div>
+        <div id="cartItems"><div style="color:#5a7a9a;text-align:center;padding:40px 0;font-size:13px">ยังไม่มีรายการ</div></div>
+        <div id="cartSubmit" style="display:none;margin-top:8px">
+          <button class="btn" style="background:#2563eb;width:100%" onclick="handleIssue()">✅ ยืนยันเบิก → Google Sheet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: HISTORY -->
+  <div id="tab3" style="display:none">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+      <div style="font-size:16px;font-weight:700;color:#a78bfa">📋 ประวัติการเบิก 7 วันล่าสุด</div>
+      <button class="btn" style="background:#1e3a5f;font-size:13px;padding:8px 16px" onclick="loadHistory()">🔄 โหลดใหม่</button>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <input type="text" id="histSearch" placeholder="🔍  ค้นหา..." oninput="renderHistory()" style="flex:1;min-width:200px">
+        <select id="histDeptFilter" onchange="renderHistory()" style="width:180px;background:#1c2333;border:1.5px solid #3a4a6b;border-radius:10px;padding:10px 14px;color:#e8edf5;font-size:14px;font-family:inherit">
+          <option value="">ทุกแผนก</option>
+        </select>
+      </div>
+    </div>
+    <div id="histLoading" style="display:none;text-align:center;padding:30px;color:#7aafd4">⏳ กำลังโหลด...</div>
+    <div class="card">
+      <div style="overflow-x:auto">
+        <table><thead><tr><th>วันที่</th><th>เลขที่</th><th>รหัส</th><th>รายการ</th><th>จำนวน</th><th>หน่วย</th><th>แผนก</th><th>หมายเหตุ</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
+        <tbody id="histBody"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: SUMMARY -->
+  <div id="tab4" style="display:none">
+    <div style="font-size:16px;font-weight:700;color:#f59e0b;margin-bottom:14px">📈 สรุปการเบิกของประจำเดือน</div>
+    <div class="card" style="margin-bottom:14px">
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+        <div style="flex:1;min-width:140px">
+          <label class="label">เดือน</label>
+          <select id="summaryMonth" style="background:#1c2333;border:1.5px solid #3a4a6b;border-radius:10px;padding:10px 14px;color:#e8edf5;font-size:14px;font-family:inherit"></select>
+        </div>
+        <div style="flex:1;min-width:140px">
+          <label class="label">ปี</label>
+          <select id="summaryYear" style="background:#1c2333;border:1.5px solid #3a4a6b;border-radius:10px;padding:10px 14px;color:#e8edf5;font-size:14px;font-family:inherit"></select>
+        </div>
+        <div id="summaryDeptWrap" style="flex:1;min-width:160px;display:none">
+          <label class="label">แผนก</label>
+          <select id="summaryDeptFilter" onchange="renderSummaryByDept()" style="background:#1c2333;border:1.5px solid #3a4a6b;border-radius:10px;padding:10px 14px;color:#e8edf5;font-size:14px;font-family:inherit">
+            <option value="">ทุกแผนก</option>
+          </select>
+        </div>
+        <button class="btn" style="background:#d97706;padding:10px 20px" onclick="loadSummary()">🔍 ดูสรุป</button>
+      </div>
+    </div>
+    <div id="summaryLoading" style="display:none;text-align:center;padding:30px;color:#7aafd4">⏳ กำลังโหลด...</div>
+    <div id="summaryContent" style="display:none">
+      <!-- Stats -->
+      <div class="grid3" id="summaryStats"></div>
+      <!-- Admin: chart + dept table -->
+      <div id="summaryAdminView">
+        <div class="card">
+          <div style="font-size:15px;font-weight:800;color:#a8c8f0;margin-bottom:16px">📊 ยอดเบิกรายแผนก (จำนวนครั้ง)</div>
+          <canvas id="summaryChart" height="120"></canvas>
+        </div>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+            <div style="font-size:14px;font-weight:700;color:#60a5fa">📋 ตารางสรุปรายแผนก</div>
+            <select id="summaryDeptSelect" onchange="renderDeptDetail()" style="width:200px;background:#1c2333;border:1px solid #2d3748;border-radius:8px;padding:8px 12px;color:#e2e8f0;font-size:13px;font-family:inherit">
+              <option value="">-- เลือกแผนกเพื่อดูรายละเอียด --</option>
+            </select>
+          </div>
+          <div style="overflow-x:auto">
+            <table><thead><tr><th>#</th><th>แผนก</th><th>ครั้งที่เบิก</th><th>ยกเลิก</th></tr></thead>
+            <tbody id="summaryTable"></tbody></table>
+          </div>
+        </div>
+      </div>
+      <!-- Dept detail (items breakdown) -->
+      <div id="summaryDeptDetail" style="display:none">
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+            <div style="font-size:14px;font-weight:700;color:#a78bfa">📦 รายการเบิกของ: <span id="detailDeptName" style="color:#fbbf24"></span></div>
+            <button onclick="document.getElementById('summaryDeptDetail').style.display='none';document.getElementById('summaryDeptSelect').value=''" style="background:#1a2540;border:1px solid #2a3a5a;color:#7aafd4;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;font-family:inherit">← กลับ</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table><thead><tr><th>#</th><th>รหัส</th><th>รายการสินค้า</th><th>หน่วย</th><th>จำนวนเบิกรวม</th><th>ครั้งที่เบิก</th></tr></thead>
+            <tbody id="deptDetailTable"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: ADMIN SETTINGS -->
+  <div id="tab5" style="display:none">
+    <div style="font-size:16px;font-weight:700;color:#f87171;margin-bottom:14px">⚙️ ตั้งค่าระบบ (Admin)</div>
+    <div class="card">
+      <div style="font-size:15px;font-weight:800;color:#a8c8f0;margin-bottom:16px">🔑 เปลี่ยนรหัสผ่าน Admin</div>
+      <div style="max-width:340px">
+        <label class="label">รหัสผ่าน Admin ใหม่</label>
+        <input type="password" id="newAdminPass" placeholder="รหัสผ่านใหม่" style="margin-bottom:12px">
+        <button class="btn" style="background:#dc2626;padding:10px 22px" onclick="changeAdminPass()">💾 บันทึกรหัสผ่านใหม่</button>
+      </div>
+      <div style="margin-top:16px;padding:14px;background:#0d1e35;border-radius:10px;font-size:14px;color:#a8c8f0;border:1.5px solid #2a3a5a;margin-top:16px">
+        💡 รหัสผ่าน Admin ปัจจุบัน: <b style="color:#fbbf24" id="currentAdminPassShow"></b><br>
+        <small>แผนกทั้งหมดเข้าระบบได้โดยเลือกชื่อแผนก ไม่ต้องใช้รหัสผ่าน</small>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div><!-- end mainApp -->
+
+<script>
+const GAS_URL = "https://script.google.com/macros/s/AKfycbwbTJ4t1dt47CNLZC5LY2YnUIX1ufLd_gFnyeIPrU3pImzsIc6s9ul--GeE_s6kPRxO_Q/exec";
+
+// ── AUTH ──
+const ADMIN_PASS_KEY = "ga_admin_pass";
+const DEPT_PASS_KEY  = "ga_dept_passes";
+const SESSION_KEY    = "ga_session";
+
+function getAdminPass() { return localStorage.getItem(ADMIN_PASS_KEY) || "Admin"; }
+function getDeptPasses() {
+  const s = localStorage.getItem(DEPT_PASS_KEY);
+  return s ? JSON.parse(s) : {};
+}
+function saveDeptPasses(obj) { localStorage.setItem(DEPT_PASS_KEY, JSON.stringify(obj)); }
+
+let currentUser = null; // {role:"admin"} or {role:"dept", dept:"GA(412)"}
+
+function onRoleChange() {
+  const r = document.getElementById("loginRole").value;
+  document.getElementById("loginAdminBox").style.display = r === "admin" ? "block" : "none";
+  document.getElementById("loginDeptBox").style.display  = r === "dept"  ? "block" : "none";
+}
+
+function doLogin() {
+  const role = document.getElementById("loginRole").value;
+  if (!role) { Swal.fire({icon:"warning",title:"กรุณาเลือกบทบาท",background:"#161b27",color:"#e8edf5",confirmButtonColor:"#4a9eff"}); return; }
+
+  if (role === "admin") {
+    const pass = document.getElementById("adminPass").value;
+    if (pass !== getAdminPass()) {
+      Swal.fire({icon:"error",title:"รหัสผ่านไม่ถูกต้อง",background:"#161b27",color:"#e8edf5",confirmButtonColor:"#4a9eff"}); return;
+    }
+    currentUser = {role:"admin"};
+  } else {
+    const dept = document.getElementById("deptSelect").value;
+    if (!dept) { Swal.fire({icon:"warning",title:"กรุณาเลือกแผนก",background:"#161b27",color:"#e8edf5",confirmButtonColor:"#4a9eff"}); return; }
+    currentUser = {role:"dept", dept};
+  }
+  document.getElementById("loginScreen").style.display = "none";
+  document.getElementById("mainApp").style.display = "block";
+  startApp();
+}
+
+function doLogout() {
+  currentUser = null;
+  document.getElementById("loginScreen").style.display = "flex";
+  document.getElementById("mainApp").style.display = "none";
+  document.getElementById("adminPass").value = "";
+  document.getElementById("loginRole").value = "";
+  document.getElementById("loginAdminBox").style.display = "none";
+  document.getElementById("loginDeptBox").style.display = "none";
+}
+
+// ── DATA ──
+const DEPARTMENTS = ["Single(635)","Calotte 1(631)","Calotte 2(632)","Calotte 3(633)","Calotte 4(711)","Sub Assy(644)","FabricatedA(641)","FabricatedB(642)","FabricatedC","New Model(643)","NV (645)","Flat (646)","QS.(421)","QE (522)","QCI.(521)","QCS (523)","QCE (524)","ACC.(312)","Financial(311)","MN.(621)","MRD.(612)","EM(622)","MoId(634)","PE(611)","Purchase(531)","MK (513)","MK.(511)","DS.(431)","Planning(432)","GA(412)","IT (441)","Safety(413)","Personal(411)","HR (411)","PS.(422)"];
+
+let items = [
+  {code:"SP-GLOVE01",   name:"ถุงมือผ้า 500 กรัม",                           unit:"คู่",    balance:0},
+  {code:"SP-GLOVE04,09",name:"ถุงมือจราจร",                                  unit:"คู่",    balance:0},
+  {code:"SP-GLOVE03",   name:"ถุงมือยางสีส้ม",                               unit:"คู่",    balance:0},
+  {code:"SP-GLOVE11-2", name:"GLOVE SHOWA PLAM FIT BO510 SIZE S(สีขาว)",     unit:"pcs",   balance:0},
+  {code:"SP-GLOVE11-3", name:"GLOVE NITRILE BO5-156 SIZE S(สีเทา)",          unit:"คู่",    balance:0},
+  {code:"SP-GLOVE11",   name:"GLOVE NITIRE PLAM FIT BO5-156-M SIZE M(สีเทา)",unit:"คู่",   balance:0},
+  {code:"SP-GLOVE11-1", name:"GLOVE NITIRE PLAM FIT BO5-156-L SIZE L(สีเทา)",unit:"คู่",   balance:0},
+  {code:"SP-00121-2",   name:"ถุงมือ แบบ PLAM FIT SIZE M (สีขาว)",           unit:"คู่",    balance:0},
+  {code:"SP-RT-01",     name:"ผ้าปิดจมูก",                                   unit:"pcs",   balance:0},
+  {code:"SP-RT04",      name:"FACE MASH 2 PLY",                              unit:"pcs",   balance:0},
+  {code:"SP-RT-03",     name:"FACE MASH 4 PLY (CARBON)",                     unit:"pcs",   balance:0},
+  {code:"SP-GLOVE13",   name:"ถุงมือผ้า โพลี ข้อต่อ",                        unit:"คู่",    balance:0},
+  {code:"1.1.068", name:"กระดาษ A4 70g",                    unit:"รีม",    balance:0},
+  {code:"1.1.001", name:"ไส้ดินสอ",                          unit:"กล่อง", balance:0},
+  {code:"1.1.002", name:"ดินสอ 2B",                          unit:"แท่ง",  balance:0},
+  {code:"1.1.003", name:"น้ำยาลบคำผิด",                      unit:"ชิ้น",  balance:0},
+  {code:"1.1.004", name:"ปากกาแดง",                          unit:"ด้าม",  balance:0},
+  {code:"1.1.005", name:"ปากกาน้ำเงิน",                      unit:"ด้าม",  balance:0},
+  {code:"1.1.006", name:"ปากกาไวท์บอร์ดสีน้ำเงิน",           unit:"ด้าม",  balance:0},
+  {code:"1.1.007", name:"ปากกาไวท์บอร์ดสีแดง",               unit:"ด้าม",  balance:0},
+  {code:"1.1.008", name:"ปากกาไวท์บอร์ดสีดำ",                unit:"ด้าม",  balance:0},
+  {code:"1.1.009", name:"ปากกาเคมีสีน้ำเงิน",                unit:"ด้าม",  balance:0},
+  {code:"1.1.010", name:"ปากกาเคมีสีดำ",                     unit:"ด้าม",  balance:0},
+  {code:"1.1.011", name:"ปากกาเน้นข้อความ",                   unit:"ด้าม",  balance:0},
+  {code:"1.1.012", name:"ไม้บรรทัด",                          unit:"อัน",   balance:0},
+  {code:"1.1.013", name:"กาวแท่ง",                           unit:"แท่ง",  balance:0},
+  {code:"1.1.014", name:"ยางลบ",                             unit:"ชิ้น",  balance:0},
+  {code:"1.1.016", name:"ตาไก่",                             unit:"ชิ้น",  balance:0},
+  {code:"1.1.017", name:"ขี้ผึ้งนับแบงค์",                    unit:"กระป๋อง",balance:0},
+  {code:"1.1.018", name:"เครื่องเจาะกระดาษ",                  unit:"เครื่อง",balance:0},
+  {code:"1.1.019", name:"เครื่องเย็บกระดาษ",                  unit:"เครื่อง",balance:0},
+  {code:"1.1.021", name:"คลิปดำเบอร์ 109",                   unit:"กล่อง", balance:0},
+  {code:"1.1.022", name:"คลิปดำเบอร์ 110",                   unit:"กล่อง", balance:0},
+  {code:"1.1.023", name:"คลิปดำเบอร์ 112",                   unit:"กล่อง", balance:0},
+  {code:"1.1.024", name:"คลิปบอร์ด A4",                      unit:"อัน",   balance:0},
+  {code:"1.1.026", name:"ซองจดหมายสีขาว",                     unit:"ซอง",   balance:0},
+  {code:"1.1.027", name:"ซองสีน้ำตาล 9x12 นิ้ว",             unit:"ซอง",   balance:0},
+  {code:"1.1.030", name:"กระดูกงู 1/2 นิ้ว",                 unit:"อัน",   balance:0},
+  {code:"1.1.031", name:"กระดูกงู 1 นิ้ว",                   unit:"อัน",   balance:0},
+  {code:"1.1.032", name:"แฟ้มสันรูด",                         unit:"อัน",   balance:0},
+  {code:"1.1.033", name:"มีดคัตเตอร์เล็ก",                    unit:"ด้าม",  balance:0},
+  {code:"1.1.034", name:"มีดคัตเตอร์ใหญ่",                    unit:"ด้าม",  balance:0},
+  {code:"1.1.035", name:"ใบมีดคัตเตอร์เล็ก",                  unit:"กล่อง", balance:0},
+  {code:"1.1.036", name:"ใบมีดคัตเตอร์ใหญ่",                  unit:"กล่อง", balance:0},
+  {code:"1.1.041", name:"เทปใสแกนเล็ก",                      unit:"ม้วน",  balance:0},
+  {code:"1.1.042", name:"แท่นตัดเทปใส",                      unit:"อัน",   balance:0},
+  {code:"1.1.045", name:"แฟ้มซองพลาสติก A4",                 unit:"อัน",   balance:0},
+  {code:"1.1.049", name:"ลวดเย็บ MAX NO.35",                 unit:"กล่อง", balance:0},
+  {code:"1.1.050", name:"ลวดเย็บ MAX NO.1",                  unit:"กล่อง", balance:0},
+  {code:"1.1.055", name:"สมุดมุมมัน",                         unit:"เล่ม",  balance:0},
+  {code:"1.1.056", name:"สมุดปกอ่อน แบบหนา",                 unit:"เล่ม",  balance:0},
+  {code:"1.1.057", name:"สมุดปกอ่อน แบบบาง",                 unit:"เล่ม",  balance:0},
+  {code:"1.1.059", name:"ไส้แฟ้ม A4 11 รู",                  unit:"แพ็ค",  balance:0},
+  {code:"1.1.062", name:"ก้ามปู",                            unit:"อัน",   balance:0},
+  {code:"1.1.076", name:"กระดาษสีเขียวอ่อน 09",              unit:"รีม",   balance:0},
+  {code:"1.1.077", name:"กระดาษสีชมพู 10",                   unit:"รีม",   balance:0},
+  {code:"1.1.078", name:"กระดาษสีฟ้า 15",                    unit:"รีม",   balance:0},
+  {code:"1.1.079", name:"กระดาษสีฟ้าน้ำทะเล 13",             unit:"รีม",   balance:0},
+  {code:"1.1.080", name:"กระดาษสีฟ้าอ่อน 08",                unit:"รีม",   balance:0},
+  {code:"1.1.081", name:"กระดาษสีเขียวฟ้า 15",               unit:"รีม",   balance:0},
+  {code:"1.1.082", name:"กระดาษสีม่วง 12",                   unit:"รีม",   balance:0},
+  {code:"1.1.083", name:"กระดาษสีเหลืองเข้ม 08",             unit:"รีม",   balance:0},
+  {code:"1.5.045", name:"กระดาษสีฟ้า 06",                    unit:"รีม",   balance:0},
+  {code:"1.1.105", name:"กรรไกร",                            unit:"อัน",   balance:0},
+  {code:"1.2.010", name:"ถุงขยะสีแดง",                       unit:"ม้วน",  balance:0},
+  {code:"1.5.001", name:"ผ้าดิบ",                            unit:"ผืน",   balance:0},
+  {code:"1.5.002", name:"เศษผ้าวน",                          unit:"kg",    balance:0},
+  {code:"1.5.004", name:"ถ่านอัลคาไลน์ AA",                  unit:"ก้อน",  balance:0},
+  {code:"1.5.005", name:"ถ่านอัลคาไลน์ AAA",                 unit:"ก้อน",  balance:0},
+  {code:"1.5.009", name:"กระดาษทิชชูม้วนใหญ่ Kimsoft",       unit:"ม้วน",  balance:0},
+  {code:"1.5.011", name:"ถุงขยะดำ 32x40 นิ้ว",               unit:"ม้วน",  balance:0},
+  {code:"1.5.012", name:"ที่ตักขยะพลาสติก",                   unit:"อัน",   balance:0},
+  {code:"1.5.014", name:"น้ำยาเช็ดกระจก",                     unit:"ขวด",   balance:0},
+  {code:"1.5.015", name:"น้ำยาทำความสะอาดพื้น วิช (ชมพู)",    unit:"ขวด",   balance:0},
+  {code:"1.5.016", name:"น้ำยาขจัดคราบฝังแน่น VLXOL",        unit:"ขวด",   balance:0},
+  {code:"1.5.017", name:"แปรงขัดห้องน้ำ ด้ามสั้น",            unit:"อัน",   balance:0},
+  {code:"1.5.018", name:"แปรงขัดห้องน้ำ ด้ามยาว",             unit:"อัน",   balance:0},
+  {code:"1.5.019", name:"ผงซักผ้า PRO 20KG",                 unit:"ถุง",   balance:0},
+  {code:"1.5.020", name:"ผ้าถูพื้น",                          unit:"ผืน",   balance:0},
+  {code:"1.5.021", name:"ไม้กวาดดอกหญ้า",                     unit:"อัน",   balance:0},
+  {code:"1.5.024", name:"ไม้กวาดทางมะพร้าว",                  unit:"อัน",   balance:0},
+  {code:"1.5.025", name:"ไม้ขนไก่",                           unit:"อัน",   balance:0},
+  {code:"1.5.027", name:"ไม้ถูพื้น",                          unit:"อัน",   balance:0},
+  {code:"1.5.029", name:"เศษผ้าชิ้น",                         unit:"pcs",   balance:0},
+  {code:"1.5.032", name:"น้ำยาล้างมือ",                       unit:"ขวด",   balance:0},
+];
+
+let history = [];
+let cart = [];
+let gasHistory = [];
+let currentTab = 0;
+let summaryChart = null;
+
+// ── JSONP ──
+function sendToGAS(payload) {
+  return new Promise((resolve, reject) => {
+    const cbName = "_cb" + Date.now();
+    const timer = setTimeout(() => {
+      delete window[cbName];
+      const s = document.getElementById(cbName); if(s) s.remove();
+      reject(new Error("Timeout"));
+    }, 30000);
+    window[cbName] = (res) => {
+      clearTimeout(timer); delete window[cbName];
+      const s = document.getElementById(cbName); if(s) s.remove();
+      res && res.result === "success" ? resolve(res) : reject(new Error(res?.message || "GAS Error"));
+    };
+    const qs = "callback=" + cbName + "&data=" + encodeURIComponent(JSON.stringify(payload));
+    const script = document.createElement("script");
+    script.id = cbName;
+    script.src = GAS_URL + "?" + qs;
+    script.onerror = () => { clearTimeout(timer); delete window[cbName]; script.remove(); reject(new Error("เชื่อมต่อ GAS ไม่ได้")); };
+    document.head.appendChild(script);
+  });
+}
+
+function gasRequest(params) {
+  return new Promise((resolve, reject) => {
+    const cbName = "_cb" + Date.now();
+    const timer = setTimeout(() => { delete window[cbName]; reject(new Error("Timeout")); }, 30000);
+    window[cbName] = (res) => { clearTimeout(timer); delete window[cbName]; resolve(res); };
+    const qs = Object.entries({...params, callback: cbName}).map(([k,v])=>k+"="+encodeURIComponent(v)).join("&");
+    const script = document.createElement("script");
+    script.src = GAS_URL + "?" + qs;
+    script.onerror = () => { clearTimeout(timer); delete window[cbName]; script.remove(); reject(new Error("Script error")); };
+    document.head.appendChild(script);
+  });
+}
+
+// ── START APP ──
+async function startApp() {
+  const isAdmin = currentUser.role === "admin";
+  document.getElementById("userBadge").textContent = isAdmin ? "🔧 Admin" : "🏢 " + currentUser.dept;
+  document.getElementById("totalItems").textContent = items.length;
+
+  // Build tabs based on role
+  const tabBar = document.getElementById("tabBar");
+  tabBar.innerHTML = "";
+  const tabs = isAdmin
+    ? [{i:0,label:"📊 ยอดคงเหลือ"},{i:1,label:"📥 รับเข้า"},{i:2,label:"📤 เบิกจ่าย"},{i:3,label:"📋 ประวัติ"},{i:4,label:"📈 สรุปรายเดือน"},{i:5,label:"⚙️ ตั้งค่า"}]
+    : [{i:0,label:"📊 ยอดคงเหลือ"},{i:2,label:"📤 เบิกจ่าย"},{i:3,label:"📋 ประวัติ"},{i:4,label:"📈 สรุปรายเดือน"}];
+  tabs.forEach((t,idx) => {
+    const btn = document.createElement("button");
+    btn.className = "tab-btn" + (idx===0?" active":"");
+    btn.textContent = t.label;
+    btn.onclick = () => switchTab(t.i, btn);
+    tabBar.appendChild(btn);
+  });
+
+  // Populate dept selects
+  const issDept = document.getElementById("issDept");
+  DEPARTMENTS.forEach(d => {
+    issDept.innerHTML += `<option value="${d}">${d}</option>`;
+  });
+
+  // If dept user — lock dept select and prefill
+  if (!isAdmin) {
+    document.getElementById("issDeptWrap").innerHTML =
+      `<label class="label">แผนกที่เบิก</label>
+       <div style="background:#0d1e35;border:2px solid #4a9eff;border-radius:10px;padding:12px 16px;color:#4a9eff;font-weight:800;font-size:15px">🏢 ${currentUser.dept}</div>`;
+  }
+
+  // Populate item selects
+  populateItemSelects();
+
+  // Summary month/year selects
+  const now = new Date();
+  const mSel = document.getElementById("summaryMonth");
+  const ySel = document.getElementById("summaryYear");
+  ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."].forEach((m,i) => {
+    mSel.innerHTML += `<option value="${i+1}" ${i+1===now.getMonth()+1?"selected":""}>${m}</option>`;
+  });
+  for(let y=now.getFullYear(); y>=now.getFullYear()-3; y--) {
+    ySel.innerHTML += `<option value="${y}" ${y===now.getFullYear()?"selected":""}>${y+543}</option>`;
+  }
+
+  // Doc number
+  document.getElementById("issDoc").value = genDoc();
+
+  // Show current admin pass in settings
+  if (isAdmin) {
+    const el = document.getElementById("currentAdminPassShow");
+    if(el) el.textContent = getAdminPass();
+  }
+
+  // Load data
+  await loadBalances();
+  populateItemSelects();
+  renderStock();
+  switchTab(0, tabBar.children[0]);
+  pingGAS();
+}
+
+function switchTab(n, btn) {
+  for(let i=0;i<6;i++) {
+    const t = document.getElementById("tab"+i);
+    if(t) t.style.display = "none";
+  }
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  const t = document.getElementById("tab"+n);
+  if(t) t.style.display = "block";
+  if(btn) btn.classList.add("active");
+  currentTab = n;
+  if(n === 3) loadHistory();
+}
+
+// ── PING ──
+async function pingGAS() {
+  for(let i=1;i<=3;i++) {
+    await new Promise(r=>setTimeout(r, i*2000));
+    try {
+      await sendToGAS({action:"ping", rows:[]});
+      setGasStatus(true); return;
+    } catch { if(i===3) setGasStatus(false); }
+  }
+}
+
+function setGasStatus(ok) {
+  const dot=document.getElementById("gasDot"), txt=document.getElementById("gasText"), wrap=document.getElementById("gasStatus");
+  if(ok){dot.style.background="#34d399";txt.textContent="🔗 Google Sheet พร้อม";wrap.style.color="#34d399";wrap.style.background="#052e16";wrap.style.borderColor="#166534";}
+  else{dot.style.background="#f87171";txt.textContent="❌ GAS เชื่อมต่อไม่ได้";wrap.style.color="#f87171";wrap.style.background="#3b1f1f";wrap.style.borderColor="#991b1b";}
+}
+
+// ── LOAD BALANCES ──
+async function loadBalances() {
+  try {
+    const data = await gasRequest({action:"getBalance"});
+    if(data.result==="success" && data.balances) {
+      items.forEach(item => { if(data.balances[item.code]!==undefined) item.balance=data.balances[item.code]; });
+    }
+  } catch(e) { console.log("loadBalances error:", e.message); }
+}
+
+// ── STOCK ──
+function populateItemSelects() {
+  const rcvSel = document.getElementById("rcvCode");
+  const issSel = document.getElementById("issCode");
+  rcvSel.innerHTML = '<option value="">-- เลือกสินค้า --</option>';
+  issSel.innerHTML = '<option value="">-- เลือกสินค้า --</option>';
+  items.forEach(i => {
+    rcvSel.innerHTML += `<option value="${i.code}">${i.code} – ${i.name}</option>`;
+    issSel.innerHTML += `<option value="${i.code}">${i.code} – ${i.name} [${i.balance} ${i.unit}]</option>`;
+  });
+  document.getElementById("totalItems").textContent = items.length;
+}
+
+function renderStock() {
+  const q = document.getElementById("searchInput").value.toLowerCase();
+  const filtered = items.filter(i => i.code.toLowerCase().includes(q) || i.name.toLowerCase().includes(q));
+  document.getElementById("statTotal").textContent = items.length;
+  document.getElementById("statHas").textContent   = items.filter(i=>i.balance>0).length;
+  document.getElementById("statZero").textContent  = items.filter(i=>i.balance<=0).length;
+  document.getElementById("stockBody").innerHTML   = filtered.map((item,idx) => `
+    <tr>
+      <td style="color:#64748b;font-size:11px">${idx+1}</td>
+      <td style="font-family:monospace;color:#93c5fd;font-size:12px">${item.code}</td>
+      <td>${item.name}</td>
+      <td style="color:#94a3b8">${item.unit}</td>
+      <td><span class="${item.balance>50?'badge-ok':item.balance>0?'badge-low':'badge-zero'}">${item.balance.toLocaleString()}</span></td>
+    </tr>`).join("");
+}
+
+function genDoc() {
+  const d=new Date();
+  return "REQ-"+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0");
+}
+
+function updateRcvInfo() {
+  const item=items.find(i=>i.code===document.getElementById("rcvCode").value);
+  const el=document.getElementById("rcvInfo");
+  if(item){el.style.display="block";el.innerHTML=`<b style="color:#60a5fa">${item.name}</b> · คงเหลือ: <b style="color:#34d399">${item.balance} ${item.unit}</b>`;}
+  else el.style.display="none";
+}
+function updateIssInfo() {
+  const item=items.find(i=>i.code===document.getElementById("issCode").value);
+  const el=document.getElementById("issInfo");
+  if(item){el.style.display="block";el.innerHTML=`คงเหลือ: <b style="color:#34d399">${item.balance} ${item.unit}</b>`;}
+  else el.style.display="none";
+}
+
+// ── RECEIVE ──
+async function handleReceive() {
+  const code=document.getElementById("rcvCode").value, qty=+document.getElementById("rcvQty").value;
+  const doc=document.getElementById("rcvDoc").value, note=document.getElementById("rcvNote").value;
+  if(!code||!qty||qty<=0){Swal.fire({icon:"error",title:"ข้อมูลไม่ครบ",text:"กรุณาเลือกสินค้าและจำนวน",background:"#161b27",color:"#e8edf5",confirmButtonColor:"#4a9eff"});return;}
+  const item=items.find(i=>i.code===code);
+  const now=new Date().toLocaleString("th-TH");
+  const row={date:now,type:"รับเข้า",doc:doc||"-",code,name:item.name,unit:item.unit,qty,dept:"Store",note:note||"-",balanceBefore:item.balance,balanceAfter:item.balance+qty};
+  Swal.fire({title:"⏳ กำลังบันทึก...",allowOutsideClick:false,didOpen:()=>Swal.showLoading(),background:"#161b27",color:"#e8edf5"});
+  try {
+    await sendToGAS({action:"receive",rows:[row]});
+    item.balance+=qty;
+    history.unshift({id:Date.now(),...row});
+    document.getElementById("rcvCode").value="";document.getElementById("rcvQty").value="";
+    document.getElementById("rcvDoc").value="";document.getElementById("rcvNote").value="";
+    document.getElementById("rcvInfo").style.display="none";
+    renderStock();populateItemSelects();setGasStatus(true);
+    Swal.fire({icon:"success",title:"บันทึกสำเร็จ ✅",text:`รับเข้า "${item.name}" จำนวน ${qty} ${item.unit}`,timer:2800,showConfirmButton:false,background:"#161b27",color:"#e8edf5",iconColor:"#5dffa0"});
+  } catch(e){setGasStatus(false);Swal.fire({icon:"error",title:"บันทึกไม่สำเร็จ ❌",html:`<div style="font-size:13px;color:#fca5a5">${e.message}</div>`,background:"#161b27",color:"#e8edf5",confirmButtonColor:"#4a9eff"});}
+}
+
+// ── CART ──
+function addToCart() {
+  const code=document.getElementById("issCode").value, qty=+document.getElementById("issQty").value;
+  if(!code||!qty||qty<=0){Swal.fire({icon:"error",title:"ข้อมูลไม่ครบ",background:"#161b27",color:"#e8edf5",confirmButtonColor:"#4a9eff"});return;}
+  const item=items.find(i=>i.code===code);
+  const already=cart.find(c=>c.code===code)?.qty||0;
+  if(qty+already>item.balance){Swal.fire({icon:"error",title:"ของไม่พอ",text:`คงเหลือมีเพียง ${item.balance} ${item.unit}`,background:"#161b27",color:"#e8edf5",confirmButtonColor:"#4a9eff"});return;}
+  const ex=cart.find(c=>c.code===code);
+  if(ex) ex.qty+=qty; else cart.push({code,name:item.name,unit:item.unit,qty});
+  document.getElementById("issCode").value="";document.getElementById("issQty").value="";
+  document.getElementById("issInfo").style.display="none";
+  renderCart();
+}
+function renderCart() {
+  document.getElementById("cartCount").textContent=cart.length;
+  if(!cart.length){document.getElementById("cartItems").innerHTML=`<div style="color:#5a7a9a;text-align:center;padding:40px 0;font-size:13px">ยังไม่มีรายการ</div>`;document.getElementById("cartSubmit").style.display="none";return;}
+  document.getElementById("cartItems").innerHTML=cart.map((c,i)=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;background:#1a2333;border-radius:10px;padding:12px 16px;margin-bottom:8px;border:1.5px solid #2a3a5a">
+      <div><div style="font-size:11px;color:#93c5fd;font-family:monospace">${c.code}</div><div style="font-size:13px">${c.name}</div><div style="font-size:12px;color:#f59e0b;font-weight:700">${c.qty} ${c.unit}</div></div>
+      <button onclick="removeCart(${i})" style="background:#4a1010;border:1px solid #7a2a2a;color:#ff8080;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;font-family:inherit">ลบ</button>
+    </div>`).join("");
+  document.getElementById("cartSubmit").style.display="block";
+}
+function removeCart(i){cart.splice(i,1);renderCart();}
+
+// ── ISSUE ──
+async function handleIssue() {
+  if(!cart.length)return;
+  const dept = currentUser.role==="admin" ? document.getElementById("issDept").value : currentUser.dept;
+  const doc=document.getElementById("issDoc").value, note=document.getElementById("issNote").value;
+  if(!dept){Swal.fire({icon:"error",title:"ยังไม่เลือกแผนก",background:"#161b27",color:"#e8edf5",confirmButtonColor:"#4a9eff"});return;}
+  const now=new Date().toLocaleString("th-TH");
+  const rows=cart.map(c=>{
+    const item=items.find(i=>i.code===c.code);
+    return{date:now,type:"เบิกจ่าย",doc,code:c.code,name:c.name,unit:c.unit,qty:c.qty,dept,note:note||"-",balanceBefore:item?.balance??0,balanceAfter:(item?.balance??0)-c.qty};
+  });
+  Swal.fire({title:"⏳ กำลังบันทึก...",html:`กำลังส่ง ${rows.length} รายการ...`,allowOutsideClick:false,didOpen:()=>Swal.showLoading(),background:"#161b27",color:"#e8edf5"});
+  try {
+    for(let i=0;i<rows.length;i++){
+      await sendToGAS({action:"issue",rows:[rows[i]]});
+      if(i<rows.length-1) await new Promise(r=>setTimeout(r,400));
+    }
+    cart.forEach(c=>{const item=items.find(i=>i.code===c.code);if(item)item.balance-=c.qty;});
+    rows.forEach((r,i)=>history.unshift({id:Date.now()+i,...r}));
+    const savedDoc=doc;
+    cart=[];document.getElementById("issDoc").value=genDoc();
+    document.getElementById("issNote").value="";
+    renderCart();renderStock();populateItemSelects();setGasStatus(true);
+    Swal.fire({icon:"success",title:"บันทึกสำเร็จ ✅",text:`เบิกจ่าย ${rows.length} รายการ เลขที่ ${savedDoc}`,timer:2800,showConfirmButton:false,background:"#161b27",color:"#e8edf5",iconColor:"#5dffa0"});
+    setTimeout(()=>loadHistory(),2000);
+  } catch(e){setGasStatus(false);Swal.fire({icon:"error",title:"บันทึกไม่สำเร็จ ❌",html:`<div style="font-size:13px;color:#fca5a5">${e.message}</div>`,background:"#161b27",color:"#e8edf5",confirmButtonColor:"#4a9eff"});}
+}
+
+// ── HISTORY ──
+async function loadHistory() {
+  document.getElementById("histLoading").style.display="block";
+  document.getElementById("histBody").innerHTML="";
+  try {
+    const data = await gasRequest({action:"getHistory", days:7});
+    if(data.result==="success") {
+      let rows = data.rows || [];
+      // กรองเฉพาะแผนกตัวเองถ้าไม่ใช่ admin
+      if(currentUser.role !== "admin") rows = rows.filter(r => r.dept === currentUser.dept);
+      gasHistory = rows;
+      const depts = [...new Set(gasHistory.map(r=>r.dept).filter(Boolean))].sort();
+      const sel=document.getElementById("histDeptFilter");
+      if(currentUser.role==="admin"){
+        sel.style.display="block";
+        sel.innerHTML='<option value="">ทุกแผนก</option>';
+        depts.forEach(d=>{sel.innerHTML+=`<option value="${d}">${d}</option>`;});
+      } else {
+        sel.style.display="none";
+      }
+    }
+  } catch(e){console.log("loadHistory error:",e.message);}
+  document.getElementById("histLoading").style.display="none";
+  renderHistory();
+}
+
+function renderHistory() {
+  const q=document.getElementById("histSearch").value.toLowerCase();
+  const dept=document.getElementById("histDeptFilter").value;
+  const rows = gasHistory.length>0 ? gasHistory : history;
+  const filtered=rows
+    .filter(h=>!dept||h.dept===dept)
+    .filter(h=>!q||[h.code,h.name,h.dept,h.doc].join(" ").toLowerCase().includes(q))
+    .slice(0,200);
+  if(!filtered.length){document.getElementById("histBody").innerHTML=`<tr><td colspan="10" style="text-align:center;color:#475569;padding:40px">ยังไม่มีประวัติ</td></tr>`;return;}
+  document.getElementById("histBody").innerHTML=filtered.map((h,i)=>{
+    const statusBadge=h.status==="ยืนยันแล้ว"
+      ?`<span style="padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700;background:#052e16;color:#34d399">✅ รับของแล้ว</span>`
+      :h.status==="ยกเลิก"
+      ?`<span style="padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700;background:#3b1f1f;color:#f87171">❌ ยกเลิก</span>`
+      :`<span style="padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700;background:#1c2a3a;color:#93c5fd">⏳ รอรับของ</span>`;
+    const canAction=h.type==="เบิกจ่าย"&&h.status!=="ยืนยันแล้ว"&&h.status!=="ยกเลิก"&&h.rowIndex;
+    const actionBtns=canAction?`
+      <div style="display:flex;gap:5px;flex-wrap:wrap">
+        <button onclick="confirmReceive(${h.rowIndex},'${h.doc}','${h.code}')" style="background:#0a4a30;border:1px solid #2a7a50;color:#5dffa0;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:11px;font-family:inherit;white-space:nowrap">✅ รับของแล้ว</button>
+        <button onclick="cancelOrder(${h.rowIndex},'${h.doc}','${h.code}')" style="background:#4a1010;border:1px solid #7a2a2a;color:#ff8080;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:11px;font-family:inherit;white-space:nowrap">❌ ยกเลิก</button>
+      </div>`:"-";
+    return`<tr style="${h.status==='ยกเลิก'?'opacity:0.4':''}">
+      <td style="font-size:11px;color:#64748b;white-space:nowrap">${h.date}</td>
+      <td style="font-family:monospace;font-size:11px;color:#93c5fd">${h.doc}</td>
+      <td style="font-family:monospace;font-size:11px;color:#a78bfa">${h.code}</td>
+      <td>${h.name}</td>
+      <td style="text-align:right;font-weight:700;color:#fbbf24">-${h.qty}</td>
+      <td style="color:#64748b">${h.unit}</td>
+      <td style="font-size:12px;color:#94a3b8">${h.dept}</td>
+      <td style="font-size:11px;color:#64748b">${h.note}</td>
+      <td>${statusBadge}</td>
+      <td>${actionBtns}</td>
+    </tr>`;
+  }).join("");
+}
+
+async function confirmReceive(rowIndex, doc, code) {
+  const r=await Swal.fire({title:"✅ ยืนยันการรับของ",html:`เลขที่ <b>${doc}</b> รหัส <b>${code}</b><br>ได้รับของครบแล้วใช่ไหมครับ?`,icon:"question",showCancelButton:true,confirmButtonText:"ใช่ รับของแล้ว",cancelButtonText:"ยกเลิก",confirmButtonColor:"#059669",cancelButtonColor:"#374151",background:"#161b27",color:"#e8edf5"});
+  if(!r.isConfirmed)return;
+  Swal.fire({title:"⏳ กำลังบันทึก...",allowOutsideClick:false,didOpen:()=>Swal.showLoading(),background:"#161b27",color:"#e8edf5"});
+  try {
+    await sendToGAS({action:"updateStatus",rowIndex,status:"ยืนยันแล้ว",doc,code});
+    const row=gasHistory.find(h=>h.rowIndex===rowIndex);if(row)row.status="ยืนยันแล้ว";
+    renderHistory();
+    Swal.fire({icon:"success",title:"บันทึกสำเร็จ ✅",timer:2000,showConfirmButton:false,background:"#161b27",color:"#e8edf5",iconColor:"#5dffa0"});
+  } catch(e){Swal.fire({icon:"error",title:"เกิดข้อผิดพลาด",text:e.message,background:"#161b27",color:"#e8edf5",confirmButtonColor:"#4a9eff"});}
+}
+
+async function cancelOrder(rowIndex, doc, code) {
+  const row=gasHistory.find(h=>h.rowIndex===rowIndex);
+  const qty=row?row.qty:"?", name=row?row.name:code;
+  const r=await Swal.fire({title:"❌ ยกเลิกออเดอร์",html:`เลขที่ <b>${doc}</b><br>รายการ: <b>${name}</b><br>จำนวน: <b>${qty}</b><br><br><span style="color:#fbbf24">⚠️ ระบบจะคืนยอดคงเหลือ +${qty}</span>`,icon:"warning",showCancelButton:true,confirmButtonText:"ใช่ ยกเลิกเลย",cancelButtonText:"ไม่ยกเลิก",confirmButtonColor:"#dc2626",cancelButtonColor:"#374151",background:"#161b27",color:"#e8edf5"});
+  if(!r.isConfirmed)return;
+  Swal.fire({title:"⏳ กำลังบันทึก...",allowOutsideClick:false,didOpen:()=>Swal.showLoading(),background:"#161b27",color:"#e8edf5"});
+  try {
+    await sendToGAS({action:"updateStatus",rowIndex,status:"ยกเลิก",doc,code,qty:row?row.qty:0,restoreBalance:true});
+    if(row){row.status="ยกเลิก";const item=items.find(i=>i.code===code);if(item&&row.qty)item.balance+=Number(row.qty);}
+    renderHistory();renderStock();populateItemSelects();
+    Swal.fire({icon:"success",title:"ยกเลิกสำเร็จ ✅",html:`คืนยอด <b>${name}</b> +${qty} แล้ว`,timer:2500,showConfirmButton:false,background:"#161b27",color:"#e8edf5",iconColor:"#5dffa0"});
+  } catch(e){Swal.fire({icon:"error",title:"เกิดข้อผิดพลาด",text:e.message,background:"#161b27",color:"#e8edf5",confirmButtonColor:"#4a9eff"});}
+}
+
+// ── SUMMARY ──
+async function loadSummary() {
+  const month=+document.getElementById("summaryMonth").value;
+  const year=+document.getElementById("summaryYear").value;
+  document.getElementById("summaryLoading").style.display="block";
+  document.getElementById("summaryContent").style.display="none";
+  try {
+    const data = await gasRequest({action:"getSummary", month, year});
+    if(data.result==="success") renderSummary(data, month, year);
+    else throw new Error(data.message);
+  } catch(e) {
+    Swal.fire({icon:"error",title:"โหลดไม่ได้",text:e.message,background:"#161b27",color:"#e8edf5",confirmButtonColor:"#4a9eff"});
+  }
+  document.getElementById("summaryLoading").style.display="none";
+}
+
+let summaryAllRows = [];
+
+function renderSummary(data, month, year) {
+  summaryAllRows = data.rows || [];
+  const isAdmin = currentUser.role === "admin";
+  const thMonth = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."][month-1];
+
+  // กรองเฉพาะแผนกตัวเองถ้าไม่ใช่ admin
+  const rows = isAdmin ? summaryAllRows : summaryAllRows.filter(r=>r.dept===currentUser.dept);
+
+  const activeRows = rows.filter(r=>r.status!=="ยกเลิก");
+  const totalCancel = rows.filter(r=>r.status==="ยกเลิก").length;
+  const depts = [...new Set(rows.map(r=>r.dept).filter(Boolean))];
+
+  // Stats
+  document.getElementById("summaryStats").innerHTML = `
+    <div style="background:#1a2030;border-radius:12px;padding:16px;text-align:center;border:1.5px solid #2a3a5a">
+      <div style="font-size:26px;font-weight:800;color:#60a5fa">${activeRows.length}</div>
+      <div style="font-size:11px;color:#7aafd4;margin-top:3px">รายการเบิกทั้งหมด</div>
+    </div>
+    <div style="background:#1a2030;border-radius:12px;padding:16px;text-align:center;border:1.5px solid #2a3a5a">
+      <div style="font-size:26px;font-weight:800;color:#34d399">${isAdmin?depts.length:1}</div>
+      <div style="font-size:11px;color:#7aafd4;margin-top:3px">${isAdmin?"แผนกที่เบิก":"แผนก"}</div>
+    </div>
+    <div style="background:#1a2030;border-radius:12px;padding:16px;text-align:center;border:1.5px solid #2a3a5a">
+      <div style="font-size:26px;font-weight:800;color:#f87171">${totalCancel}</div>
+      <div style="font-size:11px;color:#7aafd4;margin-top:3px">รายการยกเลิก</div>
+    </div>`;
+
+  if (isAdmin) {
+    // Admin: show chart + dept table
+    document.getElementById("summaryAdminView").style.display = "block";
+
+    const deptMap = {};
+    rows.forEach(r=>{
+      if(!deptMap[r.dept]) deptMap[r.dept]={dept:r.dept,count:0,cancel:0};
+      if(r.status==="ยกเลิก") deptMap[r.dept].cancel++;
+      else deptMap[r.dept].count++;
+    });
+    const deptArr = Object.values(deptMap).sort((a,b)=>b.count-a.count);
+
+    // Chart
+    if(summaryChart) summaryChart.destroy();
+    const ctx = document.getElementById("summaryChart").getContext("2d");
+    summaryChart = new Chart(ctx, {
+      type:"bar",
+      data:{
+        labels: deptArr.map(d=>d.dept),
+        datasets:[{label:"ครั้งที่เบิก",data:deptArr.map(d=>d.count),backgroundColor:"rgba(37,99,235,0.7)",borderColor:"#2563eb",borderWidth:1,borderRadius:4}]
+      },
+      options:{responsive:true,plugins:{legend:{labels:{color:"#94a3b8"}}},scales:{x:{ticks:{color:"#64748b",maxRotation:45}},y:{ticks:{color:"#64748b"},grid:{color:"#1e293b"}}}}
+    });
+
+    // Dept select for detail
+    const deptSel = document.getElementById("summaryDeptSelect");
+    deptSel.innerHTML = '<option value="">-- เลือกแผนกเพื่อดูรายละเอียด --</option>';
+    deptArr.forEach(d=>{ deptSel.innerHTML+=`<option value="${d.dept}">${d.dept} (${d.count} ครั้ง)</option>`; });
+
+    // Dept table - clickable
+    document.getElementById("summaryTable").innerHTML = deptArr.map((d,i)=>`
+      <tr style="cursor:pointer" onclick="showDeptDetail('${d.dept}')" title="คลิกเพื่อดูรายละเอียด">
+        <td style="color:#64748b">${i+1}</td>
+        <td style="font-weight:700;color:#60a5fa">${d.dept}</td>
+        <td style="text-align:right;color:#34d399;font-weight:700">${d.count}</td>
+        <td style="text-align:right;color:${d.cancel>0?'#f87171':'#64748b'}">${d.cancel}</td>
+      </tr>`).join("") || `<tr><td colspan="4" style="text-align:center;color:#475569;padding:20px">ไม่มีข้อมูล</td></tr>`;
+
+  } else {
+    // Dept user: hide chart, show own items directly
+    document.getElementById("summaryAdminView").style.display = "none";
+    showDeptDetail(currentUser.dept);
+  }
+
+  document.getElementById("summaryContent").style.display="block";
+}
+
+function showDeptDetail(dept) {
+  document.getElementById("summaryDeptSelect").value = dept;
+  document.getElementById("detailDeptName").textContent = dept;
+
+  const rows = summaryAllRows.filter(r=>r.dept===dept && r.status!=="ยกเลิก");
+
+  // Group by item
+  const itemMap = {};
+  rows.forEach(r=>{
+    if(!itemMap[r.code]) itemMap[r.code]={code:r.code,name:r.name,unit:r.unit,total:0,times:0};
+    itemMap[r.code].total += Number(r.qty)||0;
+    itemMap[r.code].times++;
+  });
+  const itemArr = Object.values(itemMap).sort((a,b)=>b.total-a.total);
+
+  document.getElementById("deptDetailTable").innerHTML = itemArr.map((it,i)=>`
+    <tr>
+      <td style="color:#64748b">${i+1}</td>
+      <td style="font-family:monospace;font-size:11px;color:#a78bfa">${it.code}</td>
+      <td style="font-weight:600">${it.name}</td>
+      <td style="color:#64748b">${it.unit}</td>
+      <td style="text-align:right;font-weight:800;color:#fbbf24;font-size:15px">${it.total.toLocaleString()}</td>
+      <td style="text-align:right;color:#64748b">${it.times} ครั้ง</td>
+    </tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:#475569;padding:20px">ไม่มีข้อมูลเดือนนี้</td></tr>`;
+
+  document.getElementById("summaryDeptDetail").style.display = "block";
+}
+
+function renderDeptDetail() {
+  const dept = document.getElementById("summaryDeptSelect").value;
+  if(dept) showDeptDetail(dept);
+  else document.getElementById("summaryDeptDetail").style.display="none";
+}
+
+function renderSummaryByDept() {}
+
+// ── ADMIN SETTINGS ──
+function changeAdminPass() {
+  const p = document.getElementById("newAdminPass").value;
+  if(!p){Swal.fire({icon:"warning",title:"กรุณากรอกรหัสผ่าน",background:"#161b27",color:"#e8edf5",confirmButtonColor:"#4a9eff"});return;}
+  localStorage.setItem(ADMIN_PASS_KEY, p);
+  document.getElementById("newAdminPass").value="";
+  document.getElementById("currentAdminPassShow").textContent = p;
+  Swal.fire({icon:"success",title:"เปลี่ยนรหัส Admin แล้ว",timer:2000,showConfirmButton:false,background:"#161b27",color:"#e8edf5",iconColor:"#5dffa0"});
+}
+
+window.onload = () => {
+  // Pre-populate dept select in login
+  const deptSel = document.getElementById("deptSelect");
+  DEPARTMENTS.forEach(d => { deptSel.innerHTML += `<option value="${d}">${d}</option>`; });
+};
+</script>
+</body>
+</html>
